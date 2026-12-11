@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Sistema gestor de procesos ETL con integracion de IA</title>
+<style>
+:root{
+  --ink:#1b1f24; --muted:#5b6672; --navy:#13395e; --accent:#2b6cb0;
+  --line:#d8dee6; --codebg:#f6f8fa; --codeborder:#e2e8f0; --notebg:#eef4fb;
+}
+@page{ size:A4; margin:19mm 17mm 18mm 17mm; }
+*{ box-sizing:border-box; }
+html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+body{
+  font-family:Georgia,'Iowan Old Style','Times New Roman',serif;
+  font-size:10.6pt; line-height:1.56; color:var(--ink); margin:0;
+}
+h1,h2,h3,.cover-title,.kicker,.code-cap,.diagram,table,.tag{
+  font-family:-apple-system,'Helvetica Neue','Segoe UI',Arial,sans-serif;
+}
+
+/* -------- portada -------- */
+.cover{ height:247mm; display:flex; flex-direction:column; page-break-after:always; }
+.cover .kicker{ font-size:10pt; letter-spacing:.22em; text-transform:uppercase;
+  color:var(--accent); font-weight:700; }
+.cover-rule{ height:3px; background:var(--navy); width:62mm; margin:10mm 0 8mm; }
+.cover-title{ font-size:33pt; line-height:1.1; font-weight:800; color:var(--navy);
+  margin:0 0 6mm; letter-spacing:-.01em; }
+.cover-sub{ font-size:14pt; color:var(--muted); font-family:Georgia,serif; font-style:italic;
+  max-width:140mm; }
+.cover-spacer{ flex:1; }
+.cover-meta{ border-top:1px solid var(--line); padding-top:6mm; font-size:10.5pt;
+  color:var(--muted); font-family:-apple-system,Arial,sans-serif; }
+.cover-meta b{ color:var(--ink); font-weight:600; }
+.cover-meta .row{ margin:1.5mm 0; }
+.author-line{ display:inline-block; min-width:70mm; border-bottom:1px solid #9aa6b2; }
+
+/* -------- indice -------- */
+.toc{ page-break-after:always; }
+.toc h2{ border:none; margin-top:0; }
+.toc ol{ list-style:none; padding:0; margin:0; counter-reset:toc; font-family:-apple-system,Arial,sans-serif; font-size:11pt; }
+.toc li{ counter-increment:toc; padding:2.4mm 0; border-bottom:1px dotted var(--line); color:var(--ink); }
+.toc li::before{ content:counter(toc) ".\00a0\00a0"; color:var(--accent); font-weight:700; }
+.toc li .sub{ color:var(--muted); font-size:9.6pt; display:block; margin-left:7mm; }
+
+/* -------- titulos -------- */
+h2{ font-size:16pt; color:var(--navy); margin:11mm 0 3mm; padding-bottom:2mm;
+  border-bottom:2px solid var(--navy); counter-increment:sec; }
+h2::before{ content:counter(sec) ".\00a0\00a0"; color:var(--accent); }
+body{ counter-reset:sec; }
+h3{ font-size:12pt; color:var(--ink); margin:6mm 0 2mm; }
+h2,h3{ page-break-after:avoid; }
+p{ margin:0 0 3mm; text-align:justify; hyphens:auto; }
+ul,ol{ margin:0 0 3mm; padding-left:6mm; }
+li{ margin:1mm 0; }
+strong{ color:#0f2b46; }
+em{ color:#33414f; }
+
+/* -------- codigo -------- */
+figure{ margin:3mm 0 4mm; page-break-inside:avoid; }
+.code-cap{ font-size:8.6pt; color:#fff; background:var(--navy); display:inline-block;
+  padding:1mm 3mm; border-radius:4px 4px 0 0; font-weight:600; letter-spacing:.02em; }
+.code pre{ margin:0; background:var(--codebg); border:1px solid var(--codeborder);
+  border-left:3px solid var(--accent); border-radius:0 4px 4px 4px;
+  padding:3mm 3.5mm; font-family:'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace;
+  font-size:8.5pt; line-height:1.45; color:#0f2234; white-space:pre-wrap;
+  overflow-wrap:anywhere; }
+.code.sql pre{ border-left-color:#8a5a2b; color:#243b2f; }
+.code.text pre{ border-left-color:#5b6672; color:#263038; }
+.code.bash pre{ border-left-color:#2f7d4f; }
+.diagram pre{ background:#fbfcfe; border:1px dashed var(--line); border-radius:4px;
+  padding:3mm; font-family:'SF Mono',Menlo,Consolas,monospace; font-size:7.3pt;
+  line-height:1.3; color:#30404e; text-align:left; overflow-wrap:normal; white-space:pre; }
+code{ font-family:'SF Mono',Menlo,Consolas,monospace; font-size:.88em;
+  background:#eef1f4; padding:.4mm 1.4mm; border-radius:3px; color:#1d3752; }
+
+/* -------- nota / callout -------- */
+.note{ background:var(--notebg); border-left:4px solid var(--accent);
+  border-radius:0 5px 5px 0; padding:3mm 4mm; margin:3mm 0 4mm; page-break-inside:avoid; }
+.note .lab{ font-family:-apple-system,Arial,sans-serif; font-size:8.6pt; font-weight:700;
+  text-transform:uppercase; letter-spacing:.12em; color:var(--accent); display:block; margin-bottom:1mm; }
+
+/* -------- tablas -------- */
+table{ width:100%; border-collapse:collapse; font-size:9.3pt; margin:3mm 0 4mm; page-break-inside:avoid; }
+th,td{ border:1px solid var(--line); padding:2mm 2.6mm; text-align:left; vertical-align:top; }
+th{ background:#f0f4f8; color:var(--navy); font-weight:700; }
+td code{ font-size:8.6pt; }
+
+.lead{ font-size:11.4pt; color:#33414f; }
+hr.soft{ border:none; border-top:1px solid var(--line); margin:5mm 0; }
+.small{ font-size:9pt; color:var(--muted); }
+</style></head>
+<body>
+
+<section class="cover">
+  <div class="kicker">Documento tecnico &middot; Ejercicio de desarrollo</div>
+  <div class="cover-rule"></div>
+  <div class="cover-title">Sistema gestor de procesos ETL con integraci&oacute;n de IA</div>
+  <div class="cover-sub">Dise&ntilde;o, implementaci&oacute;n y ejemplos de ejecuci&oacute;n de <strong>etlkit</strong>:
+    un framework ETL en Python que usa un modelo de lenguaje para describir datasets,
+    explicar anomal&iacute;as y leer im&aacute;genes dentro del pipeline.</div>
+  <div class="cover-spacer"></div>
+  <div class="cover-meta">
+    <div class="row"><b>Autor:</b> <span class="author-line">David Daniel La O Naranjo</span></div>
+    <div class="row"><b>Lenguaje:</b> Python 3.11+ &nbsp;&middot;&nbsp; pandas, SQLite, SDK de Anthropic</div>
+    <div class="row"><b>Entregable:</b> c&oacute;digo fuente (<code>etlkit/</code>), demo ejecutable y conjunto de pruebas</div>
+    <div class="row"><b>Fecha:</b> diciembre de 2026</div>
+  </div>
+</section>
+
+<nav class="toc">
+  <h2>Contenido</h2>
+  <ol>
+    <li>El problema y mi enfoque</li>
+    <li>La soluci&oacute;n de un vistazo</li>
+    <li>Arquitectura y decisiones de dise&ntilde;o</li>
+    <li>El modelo de datos y la base de datos (SQL)</li>
+    <li>El n&uacute;cleo: pasos, pipeline y el gestor (DAG)</li>
+    <li>Conectores: extracci&oacute;n, transformaci&oacute;n y carga</li>
+    <li>La integraci&oacute;n con IA<span class="sub">principio, descripci&oacute;n, anomal&iacute;as, drift, visi&oacute;n, privacidad</span></li>
+    <li>Buenas pr&aacute;cticas de desarrollo</li>
+    <li>Ejemplos de ejecuci&oacute;n (salida real)</li>
+    <li>C&oacute;mo ejecutarlo y pruebas</li>
+    <li>Estructura del proyecto</li>
+    <li>Ideas para extender</li>
+  </ol>
+</nav>
+
+<h2>El problema y mi enfoque</h2>
+<p>El enunciado pide dise&ntilde;ar e implementar un <strong>sistema gestor de procesos ETL</strong> (Extract, Transform, Load) en Python, mostrar ejemplos de ejecuci&oacute;n e <strong>integrar un modelo de lenguaje (LLM)</strong> v&iacute;a API de forma <em>&uacute;til e ingeniosa</em>, procesando texto, im&aacute;genes o ambos. Se valoran las buenas pr&aacute;cticas de desarrollo y la creatividad en la integraci&oacute;n con IA.</p>
+<p>Me propuse no quedarme en un script lineal. Un &laquo;gestor de procesos&raquo; de verdad hace m&aacute;s que correr tres funciones en fila: coordina varios trabajos con dependencias entre s&iacute;, sabe en qu&eacute; orden ejecutarlos, reintenta cuando algo transitorio falla, y deja rastro de cada corrida para poder auditarla. Eso es lo que constru&iacute;.</p>
+<p>Para la parte de IA ten&iacute;a una convicci&oacute;n clara, que termin&oacute; siendo el hilo conductor del proyecto: <strong>el c&oacute;digo debe medir y el LLM debe narrar</strong>. Contar nulos, detectar duplicados o calcular un outlier es trabajo determinista, exacto y barato; no se lo deleg&oacute; al modelo. El modelo entra donde de verdad aporta: explicar en lenguaje de negocio, priorizar por impacto y describir im&aacute;genes. As&iacute; la integraci&oacute;n es &uacute;til (no decorativa) y, de paso, no le pido al LLM que haga aritm&eacute;tica, que es justo donde se equivoca.</p>
+<div class="note"><span class="lab">Una decisi&oacute;n que agradece quien revisa</span>
+El proyecto corre completo <strong>sin API key ni internet</strong>: trae un LLM simulado determinista como modo por defecto. Con una sola variable de entorno pasa a usar el modelo real. Quien eval&uacute;a lo ejecuta en 30 segundos y a costo cero, y los tests no dependen de la red.</div>
+
+<h2>La soluci&oacute;n de un vistazo</h2>
+<p>El paquete se llama <strong>etlkit</strong>. Una corrida t&iacute;pica declara dos trabajos &mdash; cargar el cat&aacute;logo de productos y luego cargar las ventas cruz&aacute;ndolas con ese cat&aacute;logo &mdash; y los ejecuta respetando la dependencia. Despu&eacute;s, sobre el resultado, la capa de IA describe el dataset, explica las anomal&iacute;as que las reglas encontraron, se&ntilde;ala cambios de esquema respecto a la corrida anterior y hasta lee recibos en imagen.</p>
+<p>El demo (<code>examples/run_demo.py</code>) recorre esas seis etapas de principio a fin. La secci&oacute;n 9 muestra su salida real. Todo lo que sigue explica c&oacute;mo est&aacute; armado por dentro y por qu&eacute; tom&eacute; cada decisi&oacute;n.</p>
+
+<h2>Arquitectura y decisiones de dise&ntilde;o</h2>
+<p>Separ&eacute; el c&oacute;digo en tres capas con responsabilidades claras: el <strong>n&uacute;cleo</strong> (pasos, pipeline, gestor, registro), los <strong>conectores</strong> (entrada/salida y limpieza) y la <strong>capa de IA</strong>. El diagrama resume c&oacute;mo encajan:</p>
+<figure class="diagram"><pre>
+          +---------------------------------------------+
+          |                ETLManager                   |   el gestor de procesos
+          |  - registra jobs y sus dependencias (DAG)   |
+          |  - orden topologico + deteccion de ciclos   |
+          |  - reintentos, logging, registro de corridas|
+          +----------------------+----------------------+
+                                 | ejecuta
+                     +-----------v-----------+
+                     |       Pipeline        |   Extract -&gt; Transform* -&gt; Load*
+                     +-----------+-----------+
+          +------------+---------+---------+---------------+
+          v            v                   v               v
+       Extract     Transform             Load         (IA como paso)
+      CSV/SQLite   limpieza /         CSV/SQLite      VisionCaption
+                   coercion / join        |
+                                          v
+                     +-----------------------------------+
+                     |          Capa de IA (ai/)         |   profiler, quality,
+                     |   +-- LLMClient (Protocol) --+    |   drift, vision
+                     |   FakeLLM | Anthropic | Caching   |
+                     +-----------------------------------+
+                                          | deja rastro de cada corrida
+                                          v
+                     +-----------------------------------+
+                     |     RunRegistry (SQLite)          |   estado + esquema por corrida
+                     +-----------------------------------+
+</pre></figure>
+<p>La decisi&oacute;n de dise&ntilde;o central es que <strong>todo depende de abstracciones, no de implementaciones concretas</strong>. Un paso (<code>Step</code>) no sabe de d&oacute;nde salen los datos. La capa de IA no sabe qu&eacute; proveedor de LLM hay detr&aacute;s: habla contra un <code>Protocol</code> (<code>LLMClient</code>). Esto tiene dos pagos inmediatos: el c&oacute;digo es <em>testeable</em> (inyecto dobles en los tests) y es <em>extensible</em> (agregar un extractor nuevo, o cambiar de modelo, no toca nada aguas arriba).</p>
+<p>La otra decisi&oacute;n es que el gestor <strong>deja rastro</strong>. Cada corrida se guarda en SQLite con su estado, duraci&oacute;n, filas y un retrato del esquema. Eso no es burocracia: es lo que me permite, por ejemplo, detectar que hoy lleg&oacute; una columna nueva comparando contra la &uacute;ltima corrida buena.</p>
+
+<h2>El modelo de datos y la base de datos (SQL)</h2>
+<p>El almac&eacute;n del demo es una base SQLite con dos tablas de negocio, <code>products</code> y <code>sales</code>, m&aacute;s una tabla de sistema, <code>runs</code>, que mantiene el registro de corridas.</p>
+<p>En la pr&aacute;ctica el cargador crea las tablas con <code>pandas.to_sql()</code>, que es c&oacute;modo pero no declara claves ni restricciones. Por eso dej&eacute; adem&aacute;s un <strong>DDL expl&iacute;cito y canonico</strong> en <code>examples/schema.sql</code>: el mismo modelo, pero con clave primaria, clave for&aacute;nea e &iacute;ndices, listo para apuntar el ETL a una base real (Postgres, MySQL) cuando se quieran esas garant&iacute;as.</p>
+<figure class="code sql"><div class="code-cap">examples/schema.sql (extracto) — modelo canonico</div><pre>CREATE TABLE products (
+    product_id   TEXT PRIMARY KEY,                 -- codigo unico (P001...)
+    product_name TEXT NOT NULL,
+    category     TEXT NOT NULL,
+    unit_price   REAL NOT NULL CHECK (unit_price &gt;= 0)
+);
+
+CREATE TABLE sales (
+    sale_id        TEXT NOT NULL,
+    date           TEXT,                            -- ISO-8601 (TIMESTAMP en el motor real)
+    product_id     TEXT,
+    region         TEXT,
+    quantity       REAL,                            -- REAL: NaN si el valor era invalido
+    amount         REAL,
+    customer_email TEXT,                            -- PII: se enmascara antes de ir al LLM
+    product_name   TEXT,                            -- viene del JOIN con products
+    category       TEXT,
+    PRIMARY KEY (sale_id),
+    FOREIGN KEY (product_id) REFERENCES products(product_id)
+);
+CREATE INDEX idx_sales_product ON sales(product_id);</pre></figure>
+<p>La tabla <code>sales</code> incluye <code>product_name</code> y <code>category</code> porque llegan del cruce con <code>products</code> (denormalizaci&oacute;n deliberada: as&iacute; el consumidor del almac&eacute;n no tiene que volver a unir). <code>quantity</code> es <code>REAL</code> y no entero a prop&oacute;sito: la coerci&oacute;n de tipos deja <code>NaN</code> donde el dato de origen era inv&aacute;lido (por ejemplo, la venta que tra&iacute;a la palabra &laquo;dos&raquo; en vez de un n&uacute;mero), y eso no cabe en un entero.</p>
+<h3>El registro de corridas</h3>
+<p>Esta tabla la crea y la mantiene <code>RunRegistry</code>. La columna <code>schema_json</code> guarda un retrato <code>{columna: tipo}</code> del resultado de cada corrida; es la que habilita la detecci&oacute;n de drift.</p>
+<figure class="code sql"><div class="code-cap">etlkit/registry.py — DDL del registro</div><pre>CREATE TABLE IF NOT EXISTS runs (
+    run_id      TEXT PRIMARY KEY,
+    job         TEXT NOT NULL,
+    status      TEXT NOT NULL,     -- running | success | failed
+    started_at  REAL,
+    finished_at REAL,
+    rows_out    INTEGER,
+    error       TEXT,
+    metrics     TEXT,              -- JSON con metricas por paso
+    schema_json TEXT               -- JSON {columna: tipo} para detectar drift
+);</pre></figure>
+<h3>Los datos de ejemplo</h3>
+<p>El cat&aacute;logo son cinco productos. El archivo de ventas trae, <strong>a prop&oacute;sito</strong>, un men&uacute; de problemas reales para que la capa de calidad tenga algo que encontrar: una regi&oacute;n vac&iacute;a, una cantidad vac&iacute;a, la palabra &laquo;dos&raquo; en un campo num&eacute;rico, un monto negativo, un outlier de 99&nbsp;999, un <code>product_id</code> que no existe en el cat&aacute;logo (P999), una fila duplicada, una fecha en el a&ntilde;o 2099 y correos de clientes (PII).</p>
+<figure class="code text"><div class="code-cap">examples/data/sales.csv (filas con anomalias inyectadas)</div><pre>sale_id,date,product_id,region,quantity,amount,customer_email
+S0007,2026-11-04,P003,Santo Domingo,dos,51.00,sara@example.com   &lt;- texto en campo numerico
+S0008,2026-11-04,P002,Santiago,1,-299.00,carlos@example.com      &lt;- monto negativo
+S0009,2026-11-05,P001,Santo Domingo,1,99999.00,eli@example.com    &lt;- outlier
+S0010,2026-11-05,P999,La Vega,1,45.00,nora@example.com           &lt;- product_id fuera del catalogo</pre></figure>
+
+<h2>El n&uacute;cleo: pasos, pipeline y el gestor (DAG)</h2>
+<p>Model&eacute; un ETL como una secuencia de <strong>pasos</strong>. Cada paso recibe el dataframe del paso anterior y devuelve el siguiente. Hay tres tipos; la distinci&oacute;n no es cosm&eacute;tica: el pipeline usa el <code>kind</code> para reportar m&eacute;tricas y para envolver un error en la excepci&oacute;n correcta.</p>
+<figure class="code python"><div class="code-cap">etlkit/steps.py — las abstracciones</div><pre>class Step(abc.ABC):
+    kind: str = "step"
+
+    def __init__(self, name=None):
+        self.name = name or type(self).__name__
+
+    @abc.abstractmethod
+    def run(self, data, ctx):   # data = dataframe anterior (None en el extractor)
+        ...
+
+class Extract(Step):   kind = "extract"   # produce el dataframe inicial
+class Transform(Step): kind = "transform" # recibe un dataframe y devuelve otro
+class Load(Step):      kind = "load"      # escribe en el destino (pass-through)</pre></figure>
+<h3>El pipeline</h3>
+<p>Un <code>Pipeline</code> encadena pasos y los corre en orden. Valida en el constructor que empiece por un <code>Extract</code> (prefiero fallar temprano y con un mensaje claro a reventar a mitad de corrida), y envuelve cualquier excepci&oacute;n en el tipo de error de la fase donde ocurri&oacute;.</p>
+<figure class="code python"><div class="code-cap">etlkit/pipeline.py</div><pre>class Pipeline:
+    def __init__(self, name, steps):
+        if not steps:
+            raise PipelineError(f"El pipeline '{name}' no tiene pasos.")
+        if not isinstance(steps[0], Extract):
+            raise PipelineError(f"El pipeline '{name}' debe empezar con un paso Extract.")
+        self.name, self.steps = name, steps
+
+    def run(self, ctx):
+        data = None
+        for step in self.steps:
+            ctx.log("· %-10s %s", step.kind, step.name)
+            try:
+                data = step.run(data, ctx)
+            except PipelineError:
+                raise
+            except Exception as exc:        # se reempaqueta segun la fase
+                error_cls = _ERROR_BY_KIND.get(step.kind, PipelineError)
+                raise error_cls(f"[{self.name}/{step.name}] {exc}") from exc
+            ctx.metrics[f"{step.name}.rows_out"] = None if data is None else len(data)
+        return data</pre></figure>
+<h3>El gestor y el DAG</h3>
+<p>El <code>ETLManager</code> es el gestor de procesos propiamente dicho. Registra pipelines como <em>jobs</em>, cada uno con sus dependencias, y los ordena con un <strong>orden topol&oacute;gico</strong> que de paso detecta ciclos y dependencias inexistentes. As&iacute; declaro los dos jobs del demo:</p>
+<figure class="code python"><div class="code-cap">examples/run_demo.py — declarar los jobs y su dependencia</div><pre>def build_manager():
+    mgr = ETLManager(settings=load_settings())
+
+    products_job = Pipeline("ingest_products", [
+        CSVExtractor("examples/data/products.csv"),
+        DropDuplicates(subset=["product_id"]),
+        SQLiteLoader("warehouse.db", "products"),
+    ])
+    sales_job = Pipeline("ingest_sales", [
+        CSVExtractor("examples/data/sales.csv"),
+        Coerce(numeric=["quantity", "amount"], datetime=["date"]),
+        DropDuplicates(),                             # quita la fila repetida S0011
+        FunctionTransform(join_products, name="JoinProductos"),
+        SQLiteLoader("warehouse.db", "sales"),
+    ])
+    mgr.register(products_job)
+    mgr.register(sales_job, depends_on=["ingest_products"])   # &lt;-- la dependencia
+    return mgr</pre></figure>
+<p>El orden lo resuelve un recorrido en profundidad cl&aacute;sico. La clave est&aacute; en el conjunto <code>visiting</code>: si vuelvo a entrar en un nodo que todav&iacute;a estoy visitando, hay un ciclo y lo reporto en vez de colgarme.</p>
+<figure class="code python"><div class="code-cap">etlkit/manager.py — orden topologico con deteccion de ciclos</div><pre>def _toposort(self, targets):
+    order, visited, visiting = [], set(), set()
+
+    def visit(name, stack):
+        if name not in self.jobs:
+            raise DependencyError(f"Job '{name}' no registrado (requerido por {stack}).")
+        if name in visited:
+            return
+        if name in visiting:                       # ya lo estoy visitando -&gt; ciclo
+            raise DependencyError(f"Ciclo de dependencias en '{name}' (ruta {stack}).")
+        visiting.add(name)
+        for dep in self.deps[name]:
+            visit(dep, stack + [name])
+        visiting.discard(name)
+        visited.add(name)
+        order.append(name)                         # se agrega despues de sus deps
+
+    for target in targets:
+        visit(target, [])
+    return order</pre></figure>
+<p>Y al correr cada job, lo registro antes de empezar, lo envuelvo en la pol&iacute;tica de reintentos y cierro su registro con el resultado &mdash; &eacute;xito o fallo &mdash; junto con el retrato del esquema:</p>
+<figure class="code python"><div class="code-cap">etlkit/manager.py — ejecutar un job y registrarlo</div><pre>def _run_one(self, name):
+    pipeline = self.jobs[name]
+    run_id = self.registry.start_run(name)         # queda "running" en el registro
+    ctx = RunContext(run_id=run_id, job_name=name, settings=self.settings,
+                     llm=self.llm, logger=self.logger.getChild(name))
+
+    runner = with_retry(attempts=self.job_retries, exceptions=(ETLError,))(pipeline.run)
+    try:
+        df = runner(ctx)
+    except Exception as exc:                        # se registra el fallo y se re-lanza
+        self.registry.finish_run(run_id, "failed", error=str(exc), metrics=ctx.metrics)
+        raise
+
+    self.registry.finish_run(run_id, "success",
+                             rows_out=(None if df is None else len(df)),
+                             metrics=ctx.metrics,
+                             schema_json=json.dumps(_schema_snapshot(df)))
+    return df, ctx</pre></figure>
+
+<h2>Conectores: extracci&oacute;n, transformaci&oacute;n y carga</h2>
+<p>Los conectores son las implementaciones concretas de los pasos. Para extraer hay fuentes CSV, SQLite y dataframes en memoria (estos &uacute;ltimos, muy c&oacute;modos para los tests). Un extractor es tan simple como esto:</p>
+<figure class="code python"><div class="code-cap">etlkit/connectors/extract.py</div><pre>class CSVExtractor(Extract):
+    def __init__(self, path, name=None, **read_csv_kwargs):
+        super().__init__(name or f"CSV({path})")
+        self.path, self.read_csv_kwargs = path, read_csv_kwargs
+
+    def run(self, data, ctx):
+        ctx.log("leyendo %s", self.path)
+        return pd.read_csv(self.path, **self.read_csv_kwargs)</pre></figure>
+<p>Entre las transformaciones de limpieza, la m&aacute;s interesante es <code>Coerce</code>: convierte columnas a num&eacute;rico o fecha y, con <code>errors="coerce"</code>, deja <code>NaN</code> donde el valor no era convertible en vez de reventar. Es lo que neutraliza el &laquo;dos&raquo; y la fecha de 2099 sin detener el pipeline.</p>
+<figure class="code python"><div class="code-cap">etlkit/connectors/transform.py</div><pre>class Coerce(Transform):
+    """Convierte columnas a numerico/fecha; deja NaN donde no puede."""
+    def run(self, data, ctx):
+        out = data.copy()
+        for col in self.numeric:
+            if col in out.columns:
+                out[col] = pd.to_numeric(out[col], errors="coerce")
+        for col in self.datetime:
+            if col in out.columns:
+                out[col] = pd.to_datetime(out[col], errors="coerce", format="mixed")
+        return out</pre></figure>
+<p>Y para cargar, el destino SQLite escribe el dataframe final en una tabla. Uso <code>if_exists="replace"</code> para que la carga sea idempotente: correr el job dos veces deja el almac&eacute;n en el mismo estado.</p>
+<figure class="code python"><div class="code-cap">etlkit/connectors/load.py</div><pre>class SQLiteLoader(Load):
+    def __init__(self, db_path, table, if_exists="replace", name=None):
+        super().__init__(name or f"SQLite-&gt;{table}")
+        self.db_path, self.table, self.if_exists = db_path, table, if_exists
+
+    def run(self, data, ctx):
+        with sqlite3.connect(self.db_path) as conn:
+            data.to_sql(self.table, conn, if_exists=self.if_exists, index=False)
+        ctx.log("escritas %d filas en %s::%s", len(data), self.db_path, self.table)
+        return data</pre></figure>
+
+<h2>La integraci&oacute;n con IA</h2>
+<h3>El principio: el c&oacute;digo mide, el LLM narra</h3>
+<div class="note"><span class="lab">El hilo conductor</span>
+Lo determinista (contar nulos, detectar duplicados, outliers por IQR, integridad referencial) lo hace Python: es exacto, barato y reproducible. El LLM entra solo donde es fuerte &mdash; <strong>explicar, priorizar y describir en lenguaje natural</strong> &mdash; y nunca se le pide hacer cuentas. Ese reparto es lo que hace la integraci&oacute;n &uacute;til y confiable a la vez.</div>
+<p>Para que ese reparto sea posible sin acoplarme a un proveedor, toda la capa de IA habla contra un contrato m&iacute;nimo, no contra Anthropic directamente:</p>
+<figure class="code python"><div class="code-cap">etlkit/ai/client.py — el contrato</div><pre>@runtime_checkable
+class LLMClient(Protocol):
+    def complete(self, system, user, *, max_tokens=None) -&gt; str: ...
+    def complete_image(self, system, prompt, image_bytes, media_type,
+                       *, max_tokens=None) -&gt; str: ...</pre></figure>
+<p>De ese contrato hay tres implementaciones: <code>FakeLLM</code> (determinista, offline, el default), <code>AnthropicClient</code> (el real) y <code>CachingLLM</code> (una envoltura que cachea en disco). El c&oacute;digo de perfilado, calidad y visi&oacute;n no sabe cu&aacute;l tiene enfrente.</p>
+
+<h3>Descripci&oacute;n autom&aacute;tica de datasets</h3>
+<p>Primero el c&oacute;digo arma los <em>hechos</em> del dataset &mdash; esquema, nulos, &uacute;nicos, una muestra &mdash; en un resumen compacto. <strong>Eso, y solo eso, es lo que ve el LLM</strong>, que lo redacta como un p&aacute;rrafo de negocio m&aacute;s un mini diccionario de datos. F&iacute;jate en la rama de privacidad:</p>
+<figure class="code python"><div class="code-cap">etlkit/ai/profiler.py — los hechos que ve el modelo</div><pre>def summarize_schema(df, *, sample_values=3, redact_pii=True):
+    """Resumen compacto del dataframe: esto es lo UNICO que ve el LLM."""
+    n = len(df)
+    lines = [f"Filas: {n} | Columnas: {df.shape[1]}", "Columnas:"]
+    for col in df.columns:
+        s = df[col]
+        nulls = int(s.isna().sum())
+        if redact_pii and is_pii(str(col)):
+            sample = "&lt;oculto por privacidad&gt;"       # &lt;-- no sale del proceso
+        else:
+            vals = list(pd.Series(s.dropna().unique()).head(sample_values))
+            sample = ", ".join(str(v)[:30] for v in vals) if vals else "(sin datos)"
+        lines.append(f"- {col} ({s.dtype}) nulos={nulls} unicos={s.nunique()} ej: {sample}")
+    return "\n".join(lines)</pre></figure>
+
+<h3>Detecci&oacute;n y explicaci&oacute;n de anomal&iacute;as</h3>
+<p>Aqu&iacute; se ve el principio en acci&oacute;n. <code>detect_anomalies</code> aplica reglas deterministas y devuelve hallazgos tipados y ordenados por severidad. No hay IA en esta funci&oacute;n: los n&uacute;meros son exactos.</p>
+<figure class="code python"><div class="code-cap">etlkit/ai/quality.py — las reglas (sin IA)</div><pre>def detect_anomalies(df, *, keys=None, amount_cols=None, ref_sets=None):
+    findings = []
+    n = len(df)
+    if n == 0:
+        return [Finding("dataset_vacio", None, "alta", "el dataset no tiene filas")]
+
+    for col in df.columns:                                   # 1) valores faltantes
+        nulls = int(df[col].isna().sum())
+        if nulls:
+            ratio = nulls / n
+            sev = "alta" if ratio &gt; 0.20 else "media" if ratio &gt; 0.05 else "baja"
+            findings.append(Finding("valores_faltantes", col, sev,
+                                    f"{nulls} nulos ({100*ratio:.0f}%)"))
+
+    if keys:                                                  # 2) claves repetidas
+        dupe = int(df.duplicated(subset=keys).sum())
+        if dupe:
+            findings.append(Finding("clave_duplicada", ",".join(keys), "alta",
+                                    f"{dupe} claves repetidas"))
+
+    for col in amount_cols or []:                             # 3) negativos + outliers (IQR)
+        if col in df.columns and pd.api.types.is_numeric_dtype(df[col]):
+            if len(df[df[col] &lt; 0]):
+                findings.append(Finding("valor_negativo", col, "alta", "valores negativos"))
+            q1, q3 = df[col].quantile(0.25), df[col].quantile(0.75)
+            iqr = q3 - q1
+            if iqr &gt; 0 and len(df[df[col] &gt; q3 + 3 * iqr]):
+                findings.append(Finding("outlier", col, "media", "outlier por IQR"))
+
+    for col, allowed in (ref_sets or {}).items():            # 4) integridad referencial
+        bad = df[df[col].notna() &amp; ~df[col].isin(set(allowed))]
+        if len(bad):
+            findings.append(Finding("integridad_referencial", col, "alta",
+                                    f"{len(bad)} fuera del catalogo"))
+
+    sev_rank = {"alta": 0, "media": 1, "baja": 2}            # ordenado por severidad
+    findings.sort(key=lambda f: sev_rank.get(f.severity, 9))
+    return findings</pre></figure>
+<p>Y reci&eacute;n entonces el LLM recibe esos hallazgos ya calculados, para explicarlos, priorizarlos y sugerir una acci&oacute;n por cada uno. El prompt se lo deja dicho con todas las letras (&laquo;no recalcules los n&uacute;meros&raquo;):</p>
+<figure class="code python"><div class="code-cap">etlkit/ai/quality.py — la explicacion (con IA)</div><pre>def explain_anomalies(name, findings, ctx):
+    if not findings:
+        return "Sin anomalias detectadas por las reglas deterministas."
+    facts = "\n".join(f.as_line() for f in findings)        # los numeros ya calculados
+    return ctx.llm.complete("TASK: anomalies\n" + ANOMALY_SYSTEM,
+                            ANOMALY_USER.format(name=name, findings=facts))</pre></figure>
+
+<h3>Drift de esquema</h3>
+<p>Como cada corrida guard&oacute; su esquema en el registro, comparar el de hoy con el de la &uacute;ltima corrida buena es trivial, y el LLM explica el cambio y si es riesgoso. Esto atrapa, por ejemplo, que una fuente renombr&oacute; una columna o cambi&oacute; un tipo &mdash; la clase de cosa que rompe un consumidor en silencio.</p>
+<figure class="code python"><div class="code-cap">etlkit/ai/quality.py — comparacion de esquemas</div><pre>def detect_drift(prev_schema, cur_schema):
+    drift = []
+    prev, cur = set(prev_schema), set(cur_schema)
+    for col in sorted(cur - prev):
+        drift.append(f"- nueva columna: {col} ({cur_schema[col]})")
+    for col in sorted(prev - cur):
+        drift.append(f"- columna eliminada: {col}")
+    for col in sorted(cur &amp; prev):
+        if cur_schema[col] != prev_schema[col]:
+            drift.append(f"- cambio de tipo en {col}: {prev_schema[col]} -&gt; {cur_schema[col]}")
+    return drift</pre></figure>
+
+<h3>Visi&oacute;n: im&aacute;genes dentro del ETL</h3>
+<p>Para cubrir el &laquo;procesar texto, im&aacute;genes o ambos&raquo;, met&iacute; la multimodalidad <em>dentro</em> del pipeline como un paso m&aacute;s. <code>VisionCaptionTransform</code> recorre una columna de rutas de imagen (en el demo, recibos), le pide al modelo una descripci&oacute;n con el texto que contienen, y agrega el resultado como una columna nueva. Una imagen rota no tumba el ETL: se captura el error y se sigue.</p>
+<figure class="code python"><div class="code-cap">etlkit/ai/vision.py</div><pre>class VisionCaptionTransform(Transform):
+    """Recorre una columna de rutas de imagen y agrega una columna con la
+    descripcion + texto que el LLM extrae de cada una."""
+    def run(self, data, ctx):
+        out = data.copy()
+        captions = []
+        for raw_path in out[self.path_column].tolist():
+            path = pathlib.Path(str(raw_path))
+            try:
+                image_bytes = path.read_bytes()
+                media_type = mimetypes.guess_type(str(path))[0] or "image/png"
+                caption = ctx.llm.complete_image(
+                    "TASK: caption\n" + CAPTION_SYSTEM, self.prompt, image_bytes, media_type)
+            except Exception as exc:                 # una imagen mala no tumba el ETL
+                caption = f"&lt;error procesando {path.name}: {exc}&gt;"
+            captions.append(caption)
+        out[self.out_column] = captions
+        return out</pre></figure>
+
+<h3>Privacidad, cach&eacute; y modo offline</h3>
+<p>Tres piezas de oficio que, para m&iacute;, separan un ejercicio de juguete de algo que uno pondr&iacute;a a correr:</p>
+<ul>
+<li><strong>Privacidad por dise&ntilde;o.</strong> Al modelo solo le llega esquema + estad&iacute;sticas + una muestra peque&ntilde;a, y las columnas que parecen PII (correo, tel&eacute;fono, c&eacute;dula&hellip;) se enmascaran antes de salir del proceso. Hay un test que lo verifica.</li>
+<li><strong>Cach&eacute; en disco.</strong> <code>CachingLLM</code> guarda cada respuesta con una clave <code>sha256</code> de la entrada: lo id&eacute;ntico no se vuelve a pagar y el demo es reproducible.</li>
+<li><strong>Offline-first.</strong> Sin API key, <code>FakeLLM</code> deja correr todo de forma determinista &mdash; ideal para CI, para quien eval&uacute;a y para los tests.</li>
+</ul>
+<figure class="code python"><div class="code-cap">etlkit/ai/client.py — el cliente real (texto e imagen)</div><pre>class AnthropicClient:
+    """Implementacion real con el SDK oficial 'anthropic'."""
+    def __init__(self, model, max_tokens):
+        import anthropic
+        self._client = anthropic.Anthropic()        # lee ANTHROPIC_API_KEY del entorno
+        self.model, self.max_tokens = model, max_tokens
+
+    def _text(self, system, content, max_tokens):
+        resp = self._create(model=self.model, max_tokens=max_tokens or self.max_tokens,
+                            system=system,
+                            messages=[{"role": "user", "content": content}])
+        if getattr(resp, "stop_reason", None) == "refusal":   # rechazo explicito
+            raise LLMError("El modelo rechazo la solicitud.")
+        return "".join(b.text for b in resp.content if b.type == "text").strip()
+
+    def complete_image(self, system, prompt, image_bytes, media_type, *, max_tokens=None):
+        b64 = base64.standard_b64encode(image_bytes).decode("ascii")
+        content = [{"type": "image",
+                    "source": {"type": "base64", "media_type": media_type, "data": b64}},
+                   {"type": "text", "text": prompt}]
+        return self._text(system, content, max_tokens)</pre></figure>
+<p>Un detalle de robustez: <code>AnthropicClient</code> reintenta <strong>solo</strong> errores transitorios (conexi&oacute;n, rate-limit, 5xx) y trata un <code>stop_reason == "refusal"</code> como un error claro, en vez de devolver texto vac&iacute;o que luego confundir&iacute;a aguas abajo.</p>
+
+<h2>Buenas pr&aacute;cticas de desarrollo</h2>
+<p>Resumo las que apliqu&eacute; de forma consciente, porque el enunciado las pondera:</p>
+<table>
+<tr><th>Pr&aacute;ctica</th><th>C&oacute;mo aparece en el c&oacute;digo</th></tr>
+<tr><td>Separaci&oacute;n de capas y responsabilidad &uacute;nica</td><td><code>core</code> / <code>connectors</code> / <code>ai</code>, cada m&oacute;dulo con un trabajo</td></tr>
+<tr><td>Programaci&oacute;n contra interfaces</td><td><code>Step</code> (ABC) y <code>LLMClient</code> (Protocol) &rarr; inyecci&oacute;n de dependencias y testabilidad</td></tr>
+<tr><td>Tipado est&aacute;tico</td><td><code>from __future__ import annotations</code> y type hints en todo el c&oacute;digo</td></tr>
+<tr><td>Manejo de errores por fase</td><td>jerarqu&iacute;a propia de excepciones; el pipeline envuelve cada fallo en <code>Extract/Transform/LoadError</code></td></tr>
+<tr><td>Configuraci&oacute;n centralizada e inmutable</td><td><code>Settings</code> (frozen dataclass) armado una sola vez desde el entorno</td></tr>
+<tr><td>Resiliencia</td><td>reintentos con backoff exponencial (<code>sleep</code> inyectable para no esperar en tests)</td></tr>
+<tr><td>Observabilidad</td><td>logging estructurado y m&eacute;tricas por paso en el <code>RunContext</code></td></tr>
+<tr><td>Idempotencia y auditor&iacute;a</td><td>carga con <code>if_exists="replace"</code>; registro de cada corrida en SQLite</td></tr>
+<tr><td>Pruebas</td><td>17 casos con <code>pytest</code>, usando dobles, sin red ni API key</td></tr>
+</table>
+<p>El decorador de reintentos y la configuraci&oacute;n, por si se quieren ver:</p>
+<figure class="code python"><div class="code-cap">etlkit/retry.py</div><pre>def with_retry(*, attempts=3, base_delay=0.5, backoff=2.0,
+               exceptions=(Exception,), sleep=time.sleep):
+    def decorator(fn):
+        @functools.wraps(fn)
+        def wrapper(*args, **kwargs):
+            for attempt in range(1, attempts + 1):
+                try:
+                    return fn(*args, **kwargs)
+                except exceptions as exc:
+                    if attempt == attempts:
+                        raise
+                    sleep(base_delay * (backoff ** (attempt - 1)))   # espera creciente
+        return wrapper
+    return decorator</pre></figure>
+<figure class="code python"><div class="code-cap">etlkit/config.py</div><pre>@dataclass(frozen=True)
+class Settings:
+    llm_mode: str          # "fake" (offline, por defecto) | "anthropic"
+    model: str             # id del modelo cuando llm_mode == "anthropic"
+    max_tokens: int
+    cache_dir: str
+    registry_path: str
+    sample_rows: int
+    redact_pii: bool       # enmascarar columnas sensibles antes de enviarlas
+
+def load_settings():
+    mode = os.getenv("ETLKIT_LLM", "").strip().lower()
+    if not mode:           # sin API key -&gt; modo offline; con ella -&gt; real
+        mode = "anthropic" if os.getenv("ANTHROPIC_API_KEY") else "fake"
+    return Settings(llm_mode=mode,
+                    model=os.getenv("ETLKIT_MODEL", "claude-opus-5-5"),
+                    max_tokens=int(os.getenv("ETLKIT_MAX_TOKENS", "1500")),
+                    cache_dir=os.getenv("ETLKIT_CACHE_DIR", ".etlcache"),
+                    registry_path=os.getenv("ETLKIT_REGISTRY", "etl_runs.db"),
+                    sample_rows=int(os.getenv("ETLKIT_SAMPLE_ROWS", "15")),
+                    redact_pii=os.getenv("ETLKIT_REDACT_PII", "1") != "0")</pre></figure>
+
+<h2>Ejemplos de ejecuci&oacute;n (salida real)</h2>
+<p>Lo que sigue es la salida literal del demo en modo simulado (recortada). Con <code>ETLKIT_LLM=anthropic</code> las explicaciones las redacta el modelo real; el esqueleto y los n&uacute;meros no cambian, porque los n&uacute;meros los pone el c&oacute;digo.</p>
+<figure class="code text"><div class="code-cap">python -m examples.run_demo — el DAG</div><pre>==========================================================================
+ 1) GESTOR DE PROCESOS ETL - corriendo el DAG
+==========================================================================
+plan de ejecucion: ingest_products -&gt; ingest_sales
+[run] job 'ingest_products' ...
+  · extract    CSV(.../products.csv)
+  · transform  DropDuplicates
+  · load       SQLite-&gt;products   -&gt; escritas 5 filas
+[ok]   job 'ingest_products' -&gt; 5 filas
+[run] job 'ingest_sales' ...
+  · extract    CSV(.../sales.csv)
+  · transform  Coerce
+  · transform  DropDuplicates
+  · transform  JoinProductos
+  · load       SQLite-&gt;sales      -&gt; escritas 15 filas
+[ok]   job 'ingest_sales' -&gt; 15 filas</pre></figure>
+<figure class="code text"><div class="code-cap">deteccion + explicacion de anomalias</div><pre>==========================================================================
+ 3) DETECCION Y EXPLICACION DE ANOMALIAS (IA)
+==========================================================================
+Hallazgos deterministas:
+  [alta]  valor_negativo/amount: 1 valores negativos (ej: -299.0)
+  [alta]  integridad_referencial/product_id: 1 fuera del catalogo (ej: P999)
+  [media] valores_faltantes/region: 1 nulos (7%)
+  [media] valores_faltantes/quantity: 2 nulos (13%)
+  [media] valores_faltantes/product_name: 1 nulos (7%)
+  [media] valores_faltantes/category: 1 nulos (7%)
+  [media] outlier/amount: 1 valores por encima de 710 (regla IQR) (ej: 99999.0)
+
+Explicacion del LLM (resume, prioriza y sugiere una accion por hallazgo):
+  Se detectaron 7 hallazgos (2 de severidad alta). Prioriza integridad
+  referencial, valores negativos y duplicados.
+  - valor_negativo/amount        -&gt; revisar y corregir en origen.
+  - integridad_referencial/...   -&gt; revisar y corregir en origen.
+  ...</pre></figure>
+<figure class="code text"><div class="code-cap">drift de esquema e historial de corridas</div><pre>==========================================================================
+ 4) DRIFT DE ESQUEMA vs la ultima corrida (IA)
+==========================================================================
+Cambios detectados:
+  - nueva columna: canal (str)
+  - nueva columna: descuento (float64)
+  - columna eliminada: region
+(el LLM explica el posible origen y marca cuales podrian romper el consumo)
+
+==========================================================================
+ 6) HISTORIAL DE CORRIDAS (registro SQLite)
+==========================================================================
+  d04af9bc9936  ingest_sales     success  filas=15  0.02s
+  106a8264b223  ingest_products  success  filas=5   0.01s</pre></figure>
+<p>Vale la pena leer el bloque de anomal&iacute;as con cuidado: de 16 filas de ventas, el c&oacute;digo detect&oacute; exactamente el monto negativo, el <code>P999</code> fuera de cat&aacute;logo, los nulos (incluidos los que aparecieron tras el cruce), y el outlier de 99&nbsp;999 por la regla de IQR &mdash; todo antes de que el LLM escriba una sola palabra.</p>
+
+<h2>C&oacute;mo ejecutarlo y pruebas</h2>
+<figure class="code bash"><div class="code-cap">terminal</div><pre>pip install -r requirements.txt       # pandas, pillow, pytest, anthropic
+
+python -m examples.run_demo           # demo completo, SIN API key (modo simulado)
+python -m pytest -q                   # 17 pruebas, sin red
+
+# Con IA real (SDK de Anthropic):
+export ANTHROPIC_API_KEY=sk-ant-...
+ETLKIT_LLM=anthropic python -m examples.run_demo</pre></figure>
+<p>Toda la configuraci&oacute;n es por entorno (ver <code>.env.example</code>): modo del LLM, modelo, tope de tokens, redacci&oacute;n de PII y carpeta de cach&eacute;. Para la base can&oacute;nica con claves y &iacute;ndices: <code>sqlite3 warehouse.db &lt; examples/schema.sql</code>.</p>
+
+<h2>Estructura del proyecto</h2>
+<figure class="diagram"><pre>
+etlkit/
+  config.py        Settings por entorno (inmutable)
+  context.py       RunContext (id de corrida, logger, llm, artefactos, metricas)
+  exceptions.py    jerarquia de errores
+  retry.py         reintentos con backoff (sleep inyectable para tests)
+  logging_conf.py  logging
+  steps.py         Step / Extract / Transform / Load (abstracciones)
+  pipeline.py      Pipeline (encadena pasos, envuelve errores por fase)
+  registry.py      RunRegistry (historial de corridas en SQLite)
+  manager.py       ETLManager (DAG, orden topologico, ejecucion, tracking)
+  connectors/      extract.py - transform.py - load.py (I/O y limpieza)
+  ai/
+    client.py      LLMClient (Protocol) + FakeLLM + AnthropicClient + CachingLLM
+    prompts.py     plantillas de prompt
+    profiler.py    descripcion + diccionario de datos (con redaccion de PII)
+    quality.py     deteccion determinista + explicacion + drift
+    vision.py      VisionCaptionTransform (imagenes como paso del pipeline)
+examples/
+  data/            products.csv - sales.csv (con anomalias inyectadas)
+  schema.sql       DDL explicito de la base (claves, FKs, indices)
+  run_demo.py      demo end-to-end
+tests/             test_core.py - test_quality.py - test_ai.py  (17 casos)
+</pre></figure>
+
+<h2>Ideas para extender</h2>
+<p>Dej&eacute; el dise&ntilde;o abierto a crecer sin reescrituras. Algunas direcciones naturales, &uacute;tiles tambi&eacute;n para conversar en una entrevista:</p>
+<ul>
+<li>Programar los jobs (cron / Airflow) y disparadores por evento.</li>
+<li><em>LLM-as-a-transform</em> para datos sucios: estandarizar categor&iacute;as de texto libre, mapear nombres de columnas, extraer entidades.</li>
+<li><strong>Quality gates</strong>: umbrales que <em>fallen</em> el job si una m&eacute;trica se pasa, en vez de solo reportar.</li>
+<li>Validaci&oacute;n de contrato de datos por fila con <code>pydantic</code>.</li>
+<li>Backend configurable (CSV, SQLite, Parquet, Postgres) detr&aacute;s del mismo <code>Load</code>.</li>
+<li>Observabilidad: exportar m&eacute;tricas y trazas; costo por corrida del LLM.</li>
+<li>Para prompts cr&iacute;ticos: <em>structured outputs</em> del proveedor en lugar de parsear texto.</li>
+</ul>
+<hr class="soft">
+<p class="small">etlkit &mdash; documento t&eacute;cnico del ejercicio. El c&oacute;digo fuente, el demo y las pruebas acompa&ntilde;an a este documento.</p>
+
+</body></html>

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Artefactos generados por el demo
+*.db
+.etlcache/
+examples/receipts/
+.pytest_cache/

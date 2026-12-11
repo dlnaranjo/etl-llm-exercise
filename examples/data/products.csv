@@ -1,0 +1,6 @@
+product_id,product_name,category,unit_price
+P001,Telefono Gama A,Celulares,199.99
+P002,Telefono Gama B,Celulares,299.00
+P003,Audifonos BT,Accesorios,25.50
+P004,Cargador rapido,Accesorios,12.00
+P005,Funda protectora,Accesorios,8.75

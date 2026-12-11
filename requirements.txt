@@ -1,0 +1,12 @@
+# Núcleo del framework y del demo
+pandas>=2.0
+
+# Opcional: solo para el modo de IA real (ETLKIT_LLM=anthropic).
+# Sin esto, el proyecto corre con el LLM simulado (offline).
+anthropic>=0.40
+
+# Opcional: solo para el demo de visión (genera imágenes de prueba).
+pillow>=10.0
+
+# Desarrollo
+pytest>=7.0

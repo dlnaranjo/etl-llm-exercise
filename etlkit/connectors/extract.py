@@ -11,6 +11,15 @@ from ..steps import Extract
 
 
 class CSVExtractor(Extract):
+    """Lee un CSV de forma tolerante.
+
+    Por defecto autodetecta el separador (coma o punto y coma) y acepta el BOM
+    que escribe Excel, de modo que un mismo pipeline lee tanto archivos "de
+    programador" (coma) como los que se editaron/guardaron desde Excel en
+    configuración regional español (punto y coma). El autor puede forzar un
+    comportamiento concreto pasando `sep=`/`encoding=` explícitos.
+    """
+
     def __init__(self, path: str, name: Optional[str] = None, **read_csv_kwargs) -> None:
         super().__init__(name or f"CSV({path})")
         self.path = path
@@ -18,7 +27,13 @@ class CSVExtractor(Extract):
 
     def run(self, data, ctx: RunContext) -> pd.DataFrame:
         ctx.log("leyendo %s", self.path)
-        return pd.read_csv(self.path, **self.read_csv_kwargs)
+        kwargs = dict(self.read_csv_kwargs)
+        kwargs.setdefault("encoding", "utf-8-sig")  # tolera el BOM de Excel
+        if "sep" not in kwargs and "delimiter" not in kwargs:
+            # sep=None + engine python => autodeteccion del separador (, o ;)
+            kwargs["sep"] = None
+            kwargs["engine"] = "python"
+        return pd.read_csv(self.path, **kwargs)
 
 
 class DataFrameExtractor(Extract):

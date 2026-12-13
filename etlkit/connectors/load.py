@@ -11,13 +11,24 @@ from ..steps import Load
 
 
 class CSVLoader(Load):
-    def __init__(self, path: str, name: Optional[str] = None, index: bool = False) -> None:
+    """Escribe un CSV que Excel abre bien en configuracion regional español.
+
+    Por defecto usa punto y coma como separador y UTF-8 con BOM: así Excel
+    separa en columnas (en vez de meter todo en una sola celda) y muestra bien
+    los acentos. El lector `CSVExtractor` autodetecta el separador, de modo que
+    lo que escribe este cargador se vuelve a leer sin configurar nada.
+    """
+
+    def __init__(self, path: str, name: Optional[str] = None, index: bool = False,
+                 sep: str = ";", encoding: str = "utf-8-sig") -> None:
         super().__init__(name or f"CSV->{path}")
         self.path = path
         self.index = index
+        self.sep = sep
+        self.encoding = encoding
 
     def run(self, data, ctx: RunContext) -> pd.DataFrame:
-        data.to_csv(self.path, index=self.index)
+        data.to_csv(self.path, index=self.index, sep=self.sep, encoding=self.encoding)
         ctx.log("escritas %d filas en %s", len(data), self.path)
         return data
 

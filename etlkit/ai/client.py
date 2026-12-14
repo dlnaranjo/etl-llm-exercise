@@ -15,7 +15,11 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import os
+import pathlib
+import subprocess
+import tempfile
 from typing import List, Optional, Protocol, runtime_checkable
 
 from ..exceptions import LLMError
@@ -152,6 +156,112 @@ class AnthropicClient:
 
 
 # --------------------------------------------------------------------------- #
+# Cliente real vía el CLI de Claude Code (sin API key)                        #
+# --------------------------------------------------------------------------- #
+class ClaudeCLIClient:
+    """Cliente real que usa el CLI de Claude Code en vez del API HTTP.
+
+    Pensado para cuando no se puede llegar al API de Anthropic directamente
+    (por restricciones de red, por ejemplo) pero sí se tiene Claude Code
+    instalado y con sesión iniciada. Invoca ``claude -p ... --output-format
+    json`` como subproceso:
+
+    - ``complete`` (narración, perfilado, calidad): pasa el prompt directo.
+    - ``complete_image`` (recibos): escribe los bytes a un archivo temporal y
+      deja que Claude lo lea con su herramienta de lectura (permiso acotado a
+      esa carpeta); equivale a mandar la imagen al modelo.
+
+    Implementa el mismo Protocol ``LLMClient``, así que se enchufa en
+    ``get_llm`` como un modo más sin tocar nada aguas arriba. El binario se
+    busca en este orden: ``ETLKIT_CLAUDE_BIN``, el ``claude`` del PATH, o el
+    que instala la app de escritorio en Windows. Requiere ``claude /login``
+    hecho una vez.
+    """
+
+    _EXT = {
+        "image/png": ".png", "image/jpeg": ".jpg", "image/jpg": ".jpg",
+        "image/gif": ".gif", "image/webp": ".webp", "image/bmp": ".bmp",
+    }
+
+    def __init__(self, model: str = "", max_tokens: int = 0, timeout: int = 180) -> None:
+        self.model = model or "claude-code-cli"
+        self.max_tokens = max_tokens
+        self.timeout = timeout
+        self._exe: Optional[str] = None  # resuelto perezosamente en el primer uso
+
+    def _resolve_exe(self) -> str:
+        if self._exe:
+            return self._exe
+        import glob
+        import shutil
+
+        cand = os.getenv("ETLKIT_CLAUDE_BIN") or shutil.which("claude")
+        if not cand:
+            local = os.getenv("LOCALAPPDATA", "")
+            if local:
+                hits = glob.glob(os.path.join(local, "Claude-Data", "**", "claude.exe"), recursive=True)
+                if hits:
+                    cand = max(hits, key=os.path.getmtime)
+        if not cand:
+            raise LLMError(
+                "No encontré el CLI de Claude Code. Instálalo y haz login, o "
+                "define ETLKIT_CLAUDE_BIN con la ruta al ejecutable 'claude'."
+            )
+        self._exe = cand
+        return cand
+
+    def _run(self, prompt: str, system: str, extra_args: Optional[List[str]] = None) -> str:
+        args = [self._resolve_exe(), "-p", prompt, "--output-format", "json"]
+        if system:
+            args += ["--append-system-prompt", system]
+        if self.model and self.model != "claude-code-cli":
+            args += ["--model", self.model]
+        if extra_args:
+            args += extra_args
+
+        def call() -> str:
+            try:
+                proc = subprocess.run(
+                    args, capture_output=True, text=True,
+                    encoding="utf-8", errors="replace", timeout=self.timeout,
+                )
+            except subprocess.TimeoutExpired as exc:  # transitorio: reintentable
+                raise LLMError(f"claude CLI no respondió en {self.timeout}s") from exc
+            if proc.returncode != 0:
+                raise LLMError(
+                    f"claude CLI falló (exit {proc.returncode}): "
+                    f"{(proc.stderr or proc.stdout or '')[:400]}"
+                )
+            data = json.loads(proc.stdout)
+            if data.get("is_error"):
+                raise LLMError(f"claude CLI devolvió error: {data.get('result')}")
+            return (data.get("result") or "").strip()
+
+        return with_retry(attempts=2, exceptions=(LLMError,))(call)()
+
+    def complete(self, system: str, user: str, *, max_tokens: Optional[int] = None) -> str:
+        return self._run(user, system)
+
+    def complete_image(self, system, prompt, image_bytes, media_type, *, max_tokens=None) -> str:
+        ext = self._EXT.get(media_type, ".png")
+        tmpdir = tempfile.mkdtemp(prefix="etlkit_img_")
+        img = pathlib.Path(tmpdir) / ("imagen" + ext)
+        try:
+            img.write_bytes(image_bytes)
+            full = (
+                f"{prompt}\n\nLa imagen está en esta ruta local; ábrela con tu "
+                f"herramienta de lectura y analízala: {img}"
+            )
+            return self._run(full, system, extra_args=["--allowedTools", "Read", "--add-dir", tmpdir])
+        finally:
+            try:
+                img.unlink()
+                os.rmdir(tmpdir)
+            except OSError:
+                pass
+
+
+# --------------------------------------------------------------------------- #
 # Caché en disco (envuelve a cualquier cliente)                               #
 # --------------------------------------------------------------------------- #
 class CachingLLM:
@@ -196,6 +306,8 @@ def get_llm(settings) -> LLMClient:
     """Fábrica: arma el cliente según la config y lo envuelve en caché."""
     if settings.llm_mode == "anthropic":
         base: LLMClient = AnthropicClient(settings.model, settings.max_tokens)
+    elif settings.llm_mode == "cli":
+        base = ClaudeCLIClient(settings.model, settings.max_tokens)
     else:
         base = FakeLLM()
     if settings.cache_dir:

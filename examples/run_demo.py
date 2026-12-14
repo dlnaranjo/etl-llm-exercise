@@ -8,6 +8,8 @@ Corre un DAG de dos jobs (productos -> ventas), y luego usa el LLM para:
 
 Por defecto corre en modo simulado (sin API key). Para IA real:
     ETLKIT_LLM=anthropic ANTHROPIC_API_KEY=sk-ant-... python -m examples.run_demo
+o, usando el CLI de Claude Code (suscripción, sin API key):
+    ETLKIT_LLM=cli python -m examples.run_demo
 """
 from __future__ import annotations
 

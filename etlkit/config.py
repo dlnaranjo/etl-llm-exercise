@@ -12,8 +12,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Settings:
-    llm_mode: str          # "fake" (offline, por defecto) | "anthropic"
-    model: str             # id del modelo cuando llm_mode == "anthropic"
+    llm_mode: str          # "fake" (offline, por defecto) | "anthropic" (API) | "cli" (Claude Code)
+    model: str             # id del modelo cuando llm_mode == "anthropic" / "cli"
     max_tokens: int        # tope de tokens de salida por llamada
     cache_dir: str         # dónde cachear respuestas del LLM
     registry_path: str     # SQLite con el historial de corridas
@@ -26,7 +26,8 @@ def load_settings() -> Settings:
 
     Si no se fuerza ``ETLKIT_LLM``, se usa el modo real solo cuando hay
     ``ANTHROPIC_API_KEY``; de lo contrario, modo ``fake`` (el demo corre sin
-    red ni credenciales).
+    red ni credenciales). Con ``ETLKIT_LLM=cli`` usa el CLI de Claude Code
+    (suscripción, sin API key) — útil donde el API no es accesible.
     """
     mode = os.getenv("ETLKIT_LLM", "").strip().lower()
     if not mode:

@@ -11,12 +11,12 @@ from .quality import (
     explain_drift,
     quality_report,
 )
-from .vision import VisionCaptionTransform, VisionExtractTransform
+from .vision import VisionCaptionTransform
 
 __all__ = [
     "AnthropicClient", "CachingLLM", "ClaudeCLIClient", "FakeLLM", "LLMClient", "get_llm",
     "profile_dataset", "summarize_schema",
     "Finding", "detect_anomalies", "detect_drift", "explain_anomalies",
     "explain_drift", "quality_report",
-    "VisionCaptionTransform", "VisionExtractTransform",
+    "VisionCaptionTransform",
 ]

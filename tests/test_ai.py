@@ -50,52 +50,6 @@ def test_caching_llm_hits_cache_once(tmp_path):
     assert inner.calls == 1  # la segunda vez vino del disco
 
 
-class _StubExtractLLM:
-    """LLM de prueba: devuelve, por imagen y en orden, el JSON que le pasen."""
-    model = "stub"
-
-    def __init__(self, payloads):
-        self.payloads = list(payloads)
-        self.i = 0
-
-    def complete(self, system, user, *, max_tokens=None):
-        return "{}"
-
-    def complete_image(self, system, prompt, image_bytes, media_type, *, max_tokens=None):
-        p = self.payloads[self.i]
-        self.i += 1
-        return p
-
-
-def test_vision_extract_crosschecks_and_flags(tmp_path):
-    from etlkit.ai import VisionExtractTransform
-
-    img_ok = tmp_path / "a.png"
-    img_ok.write_bytes(b"x")  # el contenido no importa: el stub ignora los bytes
-    img_bad = tmp_path / "b.png"
-    img_bad.write_bytes(b"x")
-    df = pd.DataFrame({"imagen": [str(img_ok), str(img_bad)]})
-    stub = _StubExtractLLM([
-        '{"sale_id": "S0001", "amount": 199.99}',   # cuadra con el CSV
-        '```json\n{"sale_id": "S0003", "amount": 999.00}\n```',  # NO cuadra (CSV: 299.00)
-    ])
-    ref = pd.DataFrame({"sale_id": ["S0001", "S0003"], "amount": [199.99, 299.00]})
-    settings = Settings(
-        llm_mode="fake", model="f", max_tokens=10, cache_dir="",
-        registry_path=str(tmp_path / "r.db"), sample_rows=5, redact_pii=True,
-    )
-    ctx = RunContext(run_id="t", job_name="t", settings=settings, llm=stub, logger=get_logger("t"))
-    out = VisionExtractTransform(
-        path_column="imagen", fields=["sale_id", "amount"],
-        reference=ref, key="sale_id", compare=["amount"],
-    ).run(df, ctx)
-
-    assert list(out["sale_id"]) == ["S0001", "S0003"]
-    assert bool(out["revision_requerida"].iloc[0]) is False
-    assert bool(out["revision_requerida"].iloc[1]) is True   # 999 != 299
-    assert "amount" in out["revision_motivo"].iloc[1]
-
-
 def test_get_llm_cli_mode_builds_cli_client():
     # El modo "cli" arma el ClaudeCLIClient; el binario se resuelve perezosamente,
     # así que construirlo no requiere tener Claude Code instalado.
